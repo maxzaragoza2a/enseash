@@ -1,0 +1,32 @@
+# Build outputs
+bin/
+build/
+*.o
+*.d
+*.a
+*.so
+*.out
+
+# Symlink to the latest question binary (created by `make`)
+/enseash
+
+# Debug / analysis artifacts
+core
+core.*
+vgcore.*
+*.dSYM/
+*.gcno
+*.gcda
+*.gcov
+
+# Files produced while testing redirections (Q7/Q8)
+*.txt
+!docs/*.txt
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
