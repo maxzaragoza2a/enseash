@@ -20,7 +20,6 @@ static void write_message(const char *message)
 
 }
 
-
 static void display_welcome(void)
 {
     write_message(WELCOME_MESSAGE);
