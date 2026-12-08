@@ -9,7 +9,7 @@
 #define PROMPT "enseash % "
 #define EXIT_MESSAGE "NOOONNNN revient bebou :'( \n"
 #define EXIT_COMMAND "exit"
-#define MOTIVATION_MESSAGE "tkt l'ensea ça se fait en 4 ans\n"  //message de motivation-maxing
+#define MOTIVATION_MESSAGE "tkt l'ensea ça se fait en 4 ans\n"  // motivation-maxing message
 #define MAX_MESSAGE_LENGTH 256
 #define COMMAND_BUFFER_SIZE 128
 
@@ -35,31 +35,31 @@ static void display_prompt(void)
 
 static ssize_t read_command(char *command, size_t size)
 {
-    ssize_t bytes_read = read(STDIN_FILENO, command, size - 1);  //récupère la commande entrée par l'utilisateur
+    ssize_t bytes_read = read(STDIN_FILENO, command, size - 1);  // get the command typed by the user
     if (bytes_read == -1) {
         perror("read");
         exit(EXIT_FAILURE);
     }
-    command[bytes_read] = '\0';  // Ajoute un caractère nul à la fin de la chaîne pour la terminer correctement
+    command[bytes_read] = '\0';  // add a null byte to properly terminate the string
     if (bytes_read > 0 && command[bytes_read - 1] == '\n') {
-        command[bytes_read - 1] = '\0';  // Supprime le caractère de nouvelle ligne à la fin de la commande
+        command[bytes_read - 1] = '\0';  // remove the trailing newline from the command
     }
     return bytes_read;
 }
 
 static void execute_command(const char *command)
 {
-    pid_t pid = fork(); // Crée un processus enfant pour exécuter la commande
+    pid_t pid = fork(); // create a child process to run the command
     if (pid == -1) {
         perror("fork");
         exit(EXIT_FAILURE);
     }
-    if (pid == 0) {  // Processus enfant
-        execlp(command, command, (char *)NULL); // Exécute la commande entrée par l'utilisateur
+    if (pid == 0) {  // child process
+        execlp(command, command, (char *)NULL); // run the command typed by the user
         perror(command);
         exit(EXIT_FAILURE);
     }
-    int status; // Attends que le processus enfant se termine et récupère son statut de sortie
+    int status; // wait for the child to finish and get its exit status
     if (waitpid(pid, &status, 0) == -1) {
         perror("waitpid");
         exit(EXIT_FAILURE);
@@ -68,7 +68,7 @@ static void execute_command(const char *command)
 
 static void motivation(void)
 {
-    write_message(MOTIVATION_MESSAGE); // Affiche le message de motivation
+    write_message(MOTIVATION_MESSAGE); // display the motivation message
 }
 
 static void exit_shell(void)
@@ -83,12 +83,12 @@ static void display_exit_message(void)
 
 int main(void)
 {
-    char command[COMMAND_BUFFER_SIZE]; // Buffer pour stocker la commande entrée par l'utilisateur
+    char command[COMMAND_BUFFER_SIZE]; // buffer holding the command typed by the user
 
-    display_welcome(); // Affiche le message de bienvenue
+    display_welcome(); // display the welcome message
     while (1) {
         display_prompt();
-        if (read_command(command, COMMAND_BUFFER_SIZE) == 0) { // Si l'utilisateur appuie sur Ctrl+D, quitte le shell
+        if (read_command(command, COMMAND_BUFFER_SIZE) == 0) { // if the user presses Ctrl+D, quit the shell
             
             display_exit_message();
             break;
@@ -103,7 +103,7 @@ int main(void)
                 break;
             }
             else {
-                execute_command(command); // Exécute la commande entrée par l'utilisateur
+                execute_command(command); // run the command typed by the user
             }
         }
     }
