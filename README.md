@@ -4,8 +4,8 @@ Micro shell written in C for the 2nd-year *Systems Programming* synthesis lab
 (ENSEA, Computer Science major). `enseash` launches commands and displays their
 exit code (or signal) and execution time in the prompt.
 
-**Authors:** _Name 1_ — _Name 2_
-**Supervisor:** _Name_
+**Authors:** POUBLAN Lucas et ZARAGOZA Maxime
+**Supervisor:** BERANGER Claire
 
 ---
 
