@@ -4,6 +4,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <time.h>
 
 #define WELCOME_MESSAGE "Bienvenue dans le Shell ENSEA.\nPour quitter, tapez 'exit'.\n"
 #define EXIT_MESSAGE "NOOONNNN revient bebou :'( \n"
@@ -13,15 +14,21 @@
 #define MAX_MESSAGE_LENGTH 256
 #define COMMAND_BUFFER_SIZE 128
 
-// Prompt pieces: "enseash % " before any command, then "enseash [exit:0] % " or "enseash [sign:9] % "
+// Prompt pieces: "enseash % " before any command, then "enseash [exit:0|10ms] % " or "enseash [sign:9|5ms] % "
 #define PROMPT_NAME "enseash"
 #define PROMPT_END " % "
 #define EXIT_TAG " [exit:"
 #define SIGNAL_TAG " [sign:"
 #define TAG_END "]"
+#define TIME_SEPARATOR "|"
+#define TIME_UNIT "ms"
 #define PROMPT_BUFFER_SIZE 64
-#define NUMBER_BUFFER_SIZE 12 // enough for any int in decimal plus the terminating '\0'
+#define NUMBER_BUFFER_SIZE 21 // enough for any long in decimal (up to 20 characters) plus the '\0'
 #define DECIMAL_BASE 10
+
+// Time unit conversions used to turn a struct timespec into milliseconds
+#define MILLISECONDS_PER_SECOND 1000L
+#define NANOSECONDS_PER_MILLISECOND 1000000L
 
 // How the previous command ended: nothing run yet, normal exit, or killed by a signal
 enum status_kind { STATUS_NONE, STATUS_EXITED, STATUS_SIGNALED };
@@ -29,6 +36,7 @@ enum status_kind { STATUS_NONE, STATUS_EXITED, STATUS_SIGNALED };
 struct command_status {
     enum status_kind kind;
     int value; // exit code if STATUS_EXITED, signal number if STATUS_SIGNALED
+    long elapsed_ms; // execution time of the command, in milliseconds
 };
 
 static void write_message(const char *message)
@@ -46,8 +54,8 @@ static void display_welcome(void)
     write_message(WELCOME_MESSAGE);
 }
 
-// Writes the decimal form of a non-negative number into buffer (exit codes and signals are >= 0)
-static void number_to_string(int number, char *buffer, size_t buffer_size)
+// Writes the decimal form of a non-negative number into buffer (exit codes, signals and durations are >= 0)
+static void number_to_string(long number, char *buffer, size_t buffer_size)
 {
     char reversed_digits[NUMBER_BUFFER_SIZE];
     size_t digit_count = 0;
@@ -82,6 +90,14 @@ static void display_prompt(const struct command_status *previous)
 
         append_to_prompt(prompt, previous->kind == STATUS_EXITED ? EXIT_TAG : SIGNAL_TAG);
         append_to_prompt(prompt, number);
+
+        // execution time of the previous command, e.g. "|10ms"
+        char time_text[NUMBER_BUFFER_SIZE];
+        number_to_string(previous->elapsed_ms, time_text, sizeof(time_text));
+        append_to_prompt(prompt, TIME_SEPARATOR);
+        append_to_prompt(prompt, time_text);
+        append_to_prompt(prompt, TIME_UNIT);
+
         append_to_prompt(prompt, TAG_END);
     }
     append_to_prompt(prompt, PROMPT_END);
@@ -102,11 +118,24 @@ static ssize_t read_command(char *command, size_t size)
     return bytes_read;
 }
 
+// Time between start and end in milliseconds. Each field is converted separately, so a negative
+// nanosecond difference (e.g. 1.9 s -> 2.1 s) is compensated by the seconds part.
+static long elapsed_milliseconds(const struct timespec *start, const struct timespec *end)
+{
+    long seconds_part = (long)(end->tv_sec - start->tv_sec) * MILLISECONDS_PER_SECOND;
+    long nanoseconds_part = (end->tv_nsec - start->tv_nsec) / NANOSECONDS_PER_MILLISECOND;
+    return seconds_part + nanoseconds_part;
+}
+
 // Runs the command in a child process and reports how it ended (exit code or signal)
 static struct command_status execute_command(const char *command)
 {
-    struct command_status result = {STATUS_NONE, 0};
+    struct command_status result = {STATUS_NONE, 0, 0};
 
+    struct timespec start_time;
+    struct timespec end_time;
+
+    clock_gettime(CLOCK_MONOTONIC, &start_time); // Start measuring time
     pid_t pid = fork();
     if (pid == -1) {
         perror("fork");
@@ -123,6 +152,7 @@ static struct command_status execute_command(const char *command)
         perror("waitpid");
         exit(EXIT_FAILURE);
     }
+    clock_gettime(CLOCK_MONOTONIC, &end_time); // Stop measuring time
 
     if (WIFEXITED(status)) {
         result.kind = STATUS_EXITED;
@@ -131,12 +161,25 @@ static struct command_status execute_command(const char *command)
         result.kind = STATUS_SIGNALED;
         result.value = WTERMSIG(status);
     }
+
+    result.elapsed_ms = elapsed_milliseconds(&start_time, &end_time);
+
     return result;
 }
 
-static void motivation(void)
+// Built-in command: it always succeeds (exit code 0) and is timed like an external command
+static struct command_status motivation(void)
 {
+    struct command_status result = {STATUS_EXITED, 0, 0};
+    struct timespec start_time;
+    struct timespec end_time;
+
+    clock_gettime(CLOCK_MONOTONIC, &start_time);
     write_message(MOTIVATION_MESSAGE); // display the motivation message
+    clock_gettime(CLOCK_MONOTONIC, &end_time);
+
+    result.elapsed_ms = elapsed_milliseconds(&start_time, &end_time);
+    return result;
 }
 
 static void display_exit_message(void)
@@ -153,7 +196,7 @@ static int is_command(const char *command, const char *name, size_t name_size)
 int main(void)
 {
     char command[COMMAND_BUFFER_SIZE]; // buffer holding the command typed by the user
-    struct command_status previous = {STATUS_NONE, 0};
+    struct command_status previous = {STATUS_NONE, 0, 0};
 
     display_welcome(); // display the welcome message
     while (1) {
@@ -171,7 +214,7 @@ int main(void)
             break;
         }
         if (is_command(command, MOTIVATION_COMMAND, sizeof(MOTIVATION_COMMAND))) {
-            motivation();
+            previous = motivation();
         } else {
             previous = execute_command(command); // run the command typed by the user
         }
