@@ -6,7 +6,7 @@
 #include <unistd.h>
 
 #define WELCOME_MESSAGE "Bienvenue dans le Shell ENSEA.\nPour quitter, tapez 'exit'.\n"
-#define PROMPT "enseash  "
+#define PROMPT "enseash % "
 #define EXIT_MESSAGE "NOOONNNN revient bebou :'( \n"
 #define EXIT_COMMAND "exit"
 #define MOTIVATION_MESSAGE "tkt l'ensea ça se fait en 4 ans\n"  // motivation-maxing message

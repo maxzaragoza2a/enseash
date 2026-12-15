@@ -69,16 +69,6 @@ static void motivation(void)
     write_message(MOTIVATION_MESSAGE); // display the motivation message
 }
 
-static void exit_shell(void)
-{
-    write_message(EXIT_COMMAND);
-}
-
-static void display_exit_message(void)
-{
-    write_message(EXIT_MESSAGE);
-}
-
 int main(void)
 {
     char command[COMMAND_BUFFER_SIZE]; // buffer holding the command typed by the user
