@@ -30,3 +30,8 @@ vgcore.*
 *~
 .DS_Store
 Thumbs.db
+
+# Compiled question binaries (e.g. q4_sign) - keep sources only
+q[0-9]*_*
+!q[0-9]*_*.c
+!q[0-9]*_*.h
