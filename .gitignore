@@ -7,7 +7,7 @@ build/
 *.so
 *.out
 
-# Symlink to the latest question binary (created by `make`)
+# Compiled shell
 /enseash
 
 # Debug / analysis artifacts
@@ -31,7 +31,7 @@ vgcore.*
 .DS_Store
 Thumbs.db
 
-# Compiled question binaries (e.g. q4_sign) - keep sources only
+# Compiled question binaries (e.g. src/q4_sign) - only the .c sources are versioned
 q[0-9]*_*
 !q[0-9]*_*.c
 !q[0-9]*_*.h
